@@ -1,0 +1,259 @@
+import {
+	NodeApiError,
+	NodeConnectionTypes,
+	type IDataObject,
+	type IExecuteFunctions,
+	type IHttpRequestMethods,
+	type INodeExecutionData,
+	type INodeProperties,
+	type INodeType,
+	type INodeTypeDescription,
+	type JsonObject,
+} from 'n8n-workflow';
+
+const str = (displayName: string, name: string, extra: Partial<INodeProperties> = {}) =>
+	({ displayName, name, type: 'string', default: '', ...extra }) as INodeProperties;
+
+const leadId = (operations: string[]): INodeProperties => ({
+	displayName: 'Lead ID',
+	name: 'leadId',
+	type: 'string',
+	required: true,
+	default: '',
+	displayOptions: { show: { resource: ['lead', 'note'], operation: operations } },
+});
+
+const collection = (
+	displayName: string,
+	name: string,
+	operation: string,
+	options: INodeProperties[],
+): INodeProperties => ({
+	displayName,
+	name,
+	type: 'collection',
+	placeholder: 'Add Field',
+	default: {},
+	displayOptions: { show: { resource: ['lead'], operation: [operation] } },
+	options,
+});
+
+export class Zyles implements INodeType {
+	description: INodeTypeDescription = {
+		displayName: 'Zyles',
+		name: 'zyles',
+		icon: 'file:zyles.svg',
+		group: ['transform'],
+		version: 1,
+		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
+		description: 'Manage leads and notes in Zyles',
+		defaults: { name: 'Zyles' },
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
+		usableAsTool: true,
+		credentials: [{ name: 'zylesApi', required: true }],
+		properties: [
+			{
+				displayName: 'Resource',
+				name: 'resource',
+				type: 'options',
+				noDataExpression: true,
+				options: [
+					{ name: 'Lead', value: 'lead' },
+					{ name: 'Note', value: 'note' },
+				],
+				default: 'lead',
+			},
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { resource: ['lead'] } },
+				options: [
+					{ name: 'Create', value: 'create', action: 'Create a lead' },
+					{ name: 'Find', value: 'find', action: 'Find leads' },
+					{ name: 'Get', value: 'get', action: 'Get a lead' },
+					{ name: 'Update', value: 'update', action: 'Update a lead' },
+				],
+				default: 'create',
+			},
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { resource: ['note'] } },
+				options: [{ name: 'Add to Lead', value: 'add', action: 'Add a note to a lead' }],
+				default: 'add',
+			},
+			leadId(['get', 'update', 'add']),
+			collection('Fields', 'fields', 'create', [
+				str('Company', 'company'),
+				str('Email', 'email', { placeholder: 'name@email.com' }),
+				str('First Name', 'first_name'),
+				str('Last Name', 'last_name'),
+				{
+					displayName: 'Origin',
+					name: 'origin',
+					type: 'options',
+					options: [
+						{ name: 'Close', value: 'close' },
+						{ name: 'Manual', value: 'manual' },
+					],
+					default: 'manual',
+				},
+				str('Phone Number', 'phone_number'),
+				str('Status', 'lead_status', {
+					description: 'Status label; the default status is used if empty or unknown',
+				}),
+			]),
+			{
+				displayName: 'On Duplicate',
+				name: 'onDuplicate',
+				type: 'options',
+				displayOptions: { show: { resource: ['lead'], operation: ['create'] } },
+				options: [
+					{ name: 'Create Anyway', value: 'create' },
+					{ name: 'Return Existing', value: 'return_existing' },
+					{ name: 'Error', value: 'error' },
+				],
+				default: 'create',
+				description: 'What to do when a lead with the same email or phone number exists',
+			},
+			collection('Update Fields', 'updateFields', 'update', [
+				str('Company', 'company'),
+				str('Email', 'email', { placeholder: 'name@email.com' }),
+				str('First Name', 'first_name'),
+				str('Last Name', 'last_name'),
+				str('Phone Number', 'phone_number'),
+				str('Status', 'status', { description: 'Status label, resolved server-side' }),
+			]),
+			collection('Filters', 'filters', 'find', [
+				{
+					displayName: 'Archived',
+					name: 'archived',
+					type: 'options',
+					options: [
+						{ name: 'Active Only', value: 'false' },
+						{ name: 'Archived Only', value: 'true' },
+						{ name: 'Any', value: 'any' },
+					],
+					default: 'false',
+				},
+				str('Email', 'email', { placeholder: 'name@email.com' }),
+				str('External ID', 'external_id', { description: 'Close lead ID' }),
+				str('Phone Number', 'phone_number'),
+				str('Status ID', 'status_id'),
+			]),
+			{
+				// Backend default is 100 (max 1000); the lint rule's default of 50 would silently shrink results.
+				displayName: 'Limit',
+				name: 'limit',
+				type: 'number',
+				typeOptions: { minValue: 1, maxValue: 1000 },
+				displayOptions: { show: { resource: ['lead'], operation: ['find'] } },
+				// eslint-disable-next-line n8n-nodes-base/node-param-default-wrong-for-limit
+				default: 100,
+				description: 'Max number of results to return',
+			},
+			{
+				displayName: 'Content',
+				name: 'content',
+				type: 'string',
+				typeOptions: { rows: 4 },
+				required: true,
+				default: '',
+				displayOptions: { show: { resource: ['note'], operation: ['add'] } },
+				description: 'Note text (max 10000 characters)',
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'noteFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: { show: { resource: ['note'], operation: ['add'] } },
+				options: [str('Origin', 'origin'), str('Tags', 'tags')],
+			},
+		],
+	};
+
+	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
+		const out: INodeExecutionData[] = [];
+		const { baseUrl } = await this.getCredentials('zylesApi');
+		const base = String(baseUrl).replace(/\/+$/, '');
+
+		for (let i = 0; i < this.getInputData().length; i++) {
+			try {
+				const resource = this.getNodeParameter('resource', i) as string;
+				const operation = this.getNodeParameter('operation', i) as string;
+				const param = (n: string, d?: unknown) => this.getNodeParameter(n, i, d);
+				const set = (o: IDataObject) =>
+					Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== undefined));
+
+				let method: IHttpRequestMethods = 'GET';
+				let path = '';
+				let body: IDataObject | IDataObject[] | undefined;
+				let pick: string | undefined; // response key holding the result(s)
+
+				if (resource === 'note') {
+					method = 'POST';
+					path = '/api/activities/note';
+					body = set({
+						lead_id: param('leadId'),
+						content: param('content'),
+						...(param('noteFields', {}) as IDataObject),
+					});
+				} else if (operation === 'create') {
+					method = 'POST';
+					path = '/api/leads/add';
+					body = [
+						set({ ...(param('fields', {}) as IDataObject), on_duplicate: param('onDuplicate') as string }),
+					];
+					pick = 'leads';
+				} else if (operation === 'update') {
+					method = 'PUT';
+					path = `/api/leads/${encodeURIComponent(param('leadId') as string)}`;
+					body = set(param('updateFields', {}) as IDataObject);
+					pick = 'lead';
+				} else if (operation === 'get') {
+					path = `/api/leads/${encodeURIComponent(param('leadId') as string)}`;
+					pick = 'lead';
+				} else {
+					method = 'POST';
+					path = '/api/leads';
+					const f = set(param('filters', {}) as IDataObject);
+					if (f.archived !== undefined && f.archived !== 'any') f.archived = f.archived === 'true';
+					body = { filters: f, limit: param('limit') as number };
+					pick = 'leads';
+				}
+
+				const res = (await this.helpers.httpRequestWithAuthentication.call(this, 'zylesApi', {
+					method,
+					url: base + path,
+					body,
+					json: true,
+				})) as IDataObject;
+
+				const picked = pick ? res[pick] : res;
+				for (const json of (Array.isArray(picked) ? picked : [picked]) as IDataObject[]) {
+					out.push({ json, pairedItem: { item: i } });
+				}
+			} catch (error) {
+				if (this.continueOnFail()) {
+					out.push({ json: { error: (error as Error).message }, pairedItem: { item: i } });
+					continue;
+				}
+				// Surface the server's own message instead of a generic status line.
+				const data = (error as { cause?: { response?: { data?: { message?: string } } } }).cause
+					?.response?.data;
+				throw new NodeApiError(this.getNode(), error as JsonObject, {
+					itemIndex: i,
+					...(data?.message ? { message: data.message } : {}),
+				});
+			}
+		}
+		return [out];
+	}
+}

@@ -1,0 +1,29 @@
+{
+  "name": "New lead → Slack message",
+  "nodes": [
+    {
+      "parameters": { "eventTypes": ["lead.created"] },
+      "name": "Zyles Trigger",
+      "type": "n8n-nodes-zyles.zylesTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "credentials": { "zylesApi": { "id": "REPLACE_ME", "name": "Zyles API" } }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": { "__rl": true, "value": "REPLACE_ME", "mode": "id" },
+        "text": "=New Zyles lead created (lead {{ $json.lead_id }})",
+        "otherOptions": {}
+      },
+      "name": "Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [240, 0],
+      "credentials": { "slackOAuth2Api": { "id": "REPLACE_ME", "name": "Slack account" } }
+    }
+  ],
+  "connections": { "Zyles Trigger": { "main": [[{ "node": "Slack", "type": "main", "index": 0 }]] } },
+  "settings": {}
+}

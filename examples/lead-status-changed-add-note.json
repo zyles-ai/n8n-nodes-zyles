@@ -1,0 +1,28 @@
+{
+  "name": "Lead status changed → add note",
+  "nodes": [
+    {
+      "parameters": { "eventTypes": ["lead.status_changed"] },
+      "name": "Zyles Trigger",
+      "type": "n8n-nodes-zyles.zylesTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "credentials": { "zylesApi": { "id": "REPLACE_ME", "name": "Zyles API" } }
+    },
+    {
+      "parameters": {
+        "resource": "note",
+        "operation": "add",
+        "leadId": "={{ $json.lead_id }}",
+        "content": "Status changed (event {{ $json.id }})"
+      },
+      "name": "Zyles",
+      "type": "n8n-nodes-zyles.zyles",
+      "typeVersion": 1,
+      "position": [240, 0],
+      "credentials": { "zylesApi": { "id": "REPLACE_ME", "name": "Zyles API" } }
+    }
+  ],
+  "connections": { "Zyles Trigger": { "main": [[{ "node": "Zyles", "type": "main", "index": 0 }]] } },
+  "settings": {}
+}
