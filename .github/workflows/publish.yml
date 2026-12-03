@@ -15,10 +15,10 @@ jobs:
           node-version: 22
       - name: Tag must match package.json version
         run: test "${GITHUB_REF_NAME#v}" = "$(node -p "require('./package.json').version")"
-      # Trusted Publishing (OIDC) needs npm >= 11.5.1
-      - run: npm install -g npm@^11.5.1
+      # Trusted Publishing (OIDC) with staged publishing needs npm >= 11.15.0
+      - run: npm install -g npm@^11.15.0
       - run: npm ci
       - run: npm run build
       - run: npm run lint
       - run: npm test
-      - run: npm publish --provenance --access public
+      - run: npm stage publish --provenance --access public
