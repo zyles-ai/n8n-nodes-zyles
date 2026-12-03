@@ -1,11 +1,20 @@
 {
   "name": "n8n-nodes-zyles",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "n8n community node for Zyles, the AI phone agent CRM",
   "license": "MIT",
-  "keywords": ["n8n-community-node-package", "zyles"],
-  "author": { "name": "Zyles", "email": "kontakt@zyles.de" },
-  "repository": { "type": "git", "url": "git+https://github.com/zyles-ai/n8n-nodes-zyles.git" },
+  "keywords": [
+    "n8n-community-node-package",
+    "zyles"
+  ],
+  "author": {
+    "name": "Zyles",
+    "email": "kontakt@zyles.de"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zyles-ai/n8n-nodes-zyles.git"
+  },
   "homepage": "https://github.com/zyles-ai/n8n-nodes-zyles",
   "main": "index.js",
   "scripts": {
@@ -15,12 +24,19 @@
     "test": "vitest run",
     "prepublishOnly": "n8n-node prerelease"
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "n8n": {
     "n8nNodesApiVersion": 1,
     "strict": true,
-    "credentials": ["dist/credentials/ZylesApi.credentials.js"],
-    "nodes": ["dist/nodes/Zyles/Zyles.node.js", "dist/nodes/ZylesTrigger/ZylesTrigger.node.js"]
+    "credentials": [
+      "dist/credentials/ZylesApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/Zyles/Zyles.node.js",
+      "dist/nodes/ZylesTrigger/ZylesTrigger.node.js"
+    ]
   },
   "devDependencies": {
     "@n8n/node-cli": "*",
@@ -29,5 +45,7 @@
     "typescript": "5.9.2",
     "vitest": "^3.2.0"
   },
-  "peerDependencies": { "n8n-workflow": "*" }
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
 }
