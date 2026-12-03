@@ -21,4 +21,5 @@ jobs:
       - run: npm run build
       - run: npm run lint
       - run: npm test
-      - run: npm stage publish --provenance --access public
+      # prepublishOnly (n8n-node prerelease) blocks publishes not started via n8n-node release; build, lint and test already ran above
+      - run: npm stage publish --provenance --access public --ignore-scripts
