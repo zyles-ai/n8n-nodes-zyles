@@ -20,6 +20,7 @@ const leadId = (operations: string[]): INodeProperties => ({
 	type: 'string',
 	required: true,
 	default: '',
+	description: 'ID of the lead',
 	displayOptions: { show: { resource: ['lead', 'note'], operation: operations } },
 });
 
@@ -42,7 +43,7 @@ export class Zyles implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'Zyles',
 		name: 'zyles',
-		icon: 'file:zyles.svg',
+		icon: { light: 'file:zyles.svg', dark: 'file:zyles.dark.svg' },
 		group: ['transform'],
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
@@ -71,10 +72,10 @@ export class Zyles implements INodeType {
 				noDataExpression: true,
 				displayOptions: { show: { resource: ['lead'] } },
 				options: [
-					{ name: 'Create', value: 'create', action: 'Create a lead' },
-					{ name: 'Find', value: 'find', action: 'Find leads' },
-					{ name: 'Get', value: 'get', action: 'Get a lead' },
-					{ name: 'Update', value: 'update', action: 'Update a lead' },
+					{ name: 'Create', value: 'create', action: 'Create lead' },
+					{ name: 'Get Many', value: 'find', action: 'Get many leads' },
+					{ name: 'Get', value: 'get', action: 'Get lead' },
+					{ name: 'Update', value: 'update', action: 'Update lead' },
 				],
 				default: 'create',
 			},
@@ -84,26 +85,27 @@ export class Zyles implements INodeType {
 				type: 'options',
 				noDataExpression: true,
 				displayOptions: { show: { resource: ['note'] } },
-				options: [{ name: 'Add to Lead', value: 'add', action: 'Add a note to a lead' }],
+				options: [{ name: 'Add Note to Lead', value: 'add', action: 'Add note to lead' }],
 				default: 'add',
 			},
 			leadId(['get', 'update', 'add']),
 			collection('Fields', 'fields', 'create', [
-				str('Company', 'company'),
-				str('Email', 'email', { placeholder: 'name@email.com' }),
-				str('First Name', 'first_name'),
-				str('Last Name', 'last_name'),
+				str('Company', 'company', { description: 'Company name' }),
+				str('Email', 'email', { description: 'Email address of the lead', placeholder: 'e.g. nathan@example.com' }),
+				str('First Name', 'first_name', { description: 'First name of the lead' }),
+				str('Last Name', 'last_name', { description: 'Last name of the lead' }),
 				{
 					displayName: 'Origin',
 					name: 'origin',
 					type: 'options',
+					description: 'Where the lead comes from',
 					options: [
 						{ name: 'Close', value: 'close' },
 						{ name: 'Manual', value: 'manual' },
 					],
 					default: 'manual',
 				},
-				str('Phone Number', 'phone_number'),
+				str('Phone Number', 'phone_number', { placeholder: 'e.g. +4915112345678' }),
 				str('Status', 'lead_status', {
 					description: 'Status label; the default status is used if empty or unknown',
 				}),
@@ -122,11 +124,11 @@ export class Zyles implements INodeType {
 				description: 'What to do when a lead with the same email or phone number exists',
 			},
 			collection('Update Fields', 'updateFields', 'update', [
-				str('Company', 'company'),
-				str('Email', 'email', { placeholder: 'name@email.com' }),
-				str('First Name', 'first_name'),
-				str('Last Name', 'last_name'),
-				str('Phone Number', 'phone_number'),
+				str('Company', 'company', { description: 'Company name' }),
+				str('Email', 'email', { description: 'Email address of the lead', placeholder: 'e.g. nathan@example.com' }),
+				str('First Name', 'first_name', { description: 'First name of the lead' }),
+				str('Last Name', 'last_name', { description: 'Last name of the lead' }),
+				str('Phone Number', 'phone_number', { placeholder: 'e.g. +4915112345678' }),
 				str('Status', 'status', { description: 'Status label, resolved server-side' }),
 			]),
 			collection('Filters', 'filters', 'find', [
@@ -134,6 +136,7 @@ export class Zyles implements INodeType {
 					displayName: 'Archived',
 					name: 'archived',
 					type: 'options',
+					description: 'Whether to return active or archived leads',
 					options: [
 						{ name: 'Active Only', value: 'false' },
 						{ name: 'Archived Only', value: 'true' },
@@ -141,20 +144,18 @@ export class Zyles implements INodeType {
 					],
 					default: 'false',
 				},
-				str('Email', 'email', { placeholder: 'name@email.com' }),
+				str('Email', 'email', { description: 'Email address of the lead', placeholder: 'e.g. nathan@example.com' }),
 				str('External ID', 'external_id', { description: 'Close lead ID' }),
-				str('Phone Number', 'phone_number'),
-				str('Status ID', 'status_id'),
+				str('Phone Number', 'phone_number', { placeholder: 'e.g. +4915112345678' }),
+				str('Status ID', 'status_id', { description: 'ID of the lead status' }),
 			]),
 			{
-				// Backend default is 100 (max 1000); the lint rule's default of 50 would silently shrink results.
 				displayName: 'Limit',
 				name: 'limit',
 				type: 'number',
 				typeOptions: { minValue: 1, maxValue: 1000 },
 				displayOptions: { show: { resource: ['lead'], operation: ['find'] } },
-				// eslint-disable-next-line n8n-nodes-base/node-param-default-wrong-for-limit
-				default: 100,
+				default: 50,
 				description: 'Max number of results to return',
 			},
 			{
@@ -165,7 +166,7 @@ export class Zyles implements INodeType {
 				required: true,
 				default: '',
 				displayOptions: { show: { resource: ['note'], operation: ['add'] } },
-				description: 'Note text (max 10000 characters)',
+				description: 'Text of the note (max 10000 characters)',
 			},
 			{
 				displayName: 'Additional Fields',
@@ -174,7 +175,10 @@ export class Zyles implements INodeType {
 				placeholder: 'Add Field',
 				default: {},
 				displayOptions: { show: { resource: ['note'], operation: ['add'] } },
-				options: [str('Origin', 'origin'), str('Tags', 'tags')],
+				options: [
+					str('Origin', 'origin', { description: 'Where the note comes from' }),
+					str('Tags', 'tags', { description: 'Tags for the note' }),
+				],
 			},
 		],
 	};

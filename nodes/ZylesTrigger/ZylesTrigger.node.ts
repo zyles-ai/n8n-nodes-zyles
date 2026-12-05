@@ -33,7 +33,7 @@ export class ZylesTrigger implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'Zyles Trigger',
 		name: 'zylesTrigger',
-		icon: 'file:zyles.svg',
+		icon: { light: 'file:zyles.svg', dark: 'file:zyles.dark.svg' },
 		group: ['trigger'],
 		version: 1,
 		subtitle: '={{$parameter["eventTypes"].join(", ") || "all events"}}',
@@ -48,9 +48,12 @@ export class ZylesTrigger implements INodeType {
 				displayName: 'Event Types',
 				name: 'eventTypes',
 				type: 'multiOptions',
-				options: EVENT_TYPES.map((v) => ({ name: v, value: v })),
+				options: EVENT_TYPES.map((v) => ({
+					name: v.replace(/[._]/g, ' ').replace(/\b[a-z]/g, (c) => c.toUpperCase()),
+					value: v,
+				})),
 				default: [],
-				description: 'Events to trigger on. Leave empty for all events.',
+				description: 'Zyles events that start the workflow. Leave empty for all events.',
 			},
 		],
 	};

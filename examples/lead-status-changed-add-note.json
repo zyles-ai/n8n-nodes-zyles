@@ -3,6 +3,7 @@
   "nodes": [
     {
       "parameters": { "eventTypes": ["lead.status_changed"] },
+      "id": "8460a8f0-245d-476d-b1b9-0614e68959a8",
       "name": "Zyles Trigger",
       "type": "n8n-nodes-zyles.zylesTrigger",
       "typeVersion": 1,
@@ -13,9 +14,10 @@
       "parameters": {
         "resource": "note",
         "operation": "add",
-        "leadId": "={{ $json.lead_id }}",
+        "leadId": "={{ $json.object_id }}",
         "content": "Status changed (event {{ $json.id }})"
       },
+      "id": "445cf7d1-e2fb-42f1-854f-ae9d1d748e6b",
       "name": "Zyles",
       "type": "n8n-nodes-zyles.zyles",
       "typeVersion": 1,
