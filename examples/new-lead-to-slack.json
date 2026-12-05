@@ -3,6 +3,7 @@
   "nodes": [
     {
       "parameters": { "eventTypes": ["lead.created"] },
+      "id": "d799279f-b64a-43ed-ba51-7542b6d705a0",
       "name": "Zyles Trigger",
       "type": "n8n-nodes-zyles.zylesTrigger",
       "typeVersion": 1,
@@ -14,9 +15,10 @@
         "authentication": "oAuth2",
         "select": "channel",
         "channelId": { "__rl": true, "value": "REPLACE_ME", "mode": "id" },
-        "text": "=New Zyles lead created (lead {{ $json.lead_id }})",
+        "text": "=New Zyles lead created (lead {{ $json.object_id }})",
         "otherOptions": {}
       },
+      "id": "a6370acc-61e5-43ec-895f-c6662e6033e0",
       "name": "Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,

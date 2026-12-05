@@ -23,8 +23,8 @@ Create a **Zyles API** credential:
 | Lead | Create | `POST /api/leads/add` (one lead; `On Duplicate`: create / return existing / error) |
 | Lead | Update | `PUT /api/leads/{id}` (only fields you set; `Status` is a label) |
 | Lead | Get | `GET /api/leads/{id}` |
-| Lead | Find | `POST /api/leads` (filters: email, phone number, external ID, status ID, archived; limit up to 1000) |
-| Note | Add to Lead | `POST /api/activities/note` |
+| Lead | Get Many | `POST /api/leads` (filters: email, phone number, external ID, status ID, archived; limit up to 1000) |
+| Note | Add Note to Lead | `POST /api/activities/note` |
 
 Server errors are raised as node errors with the server's message; **Continue On Fail** is supported.
 

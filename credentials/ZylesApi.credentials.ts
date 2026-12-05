@@ -12,7 +12,10 @@ export class ZylesApi implements ICredentialType {
 
 	documentationUrl = 'https://github.com/zyles-ai/n8n-nodes-zyles#credentials';
 
-	icon = 'file:../nodes/Zyles/zyles.svg' as const;
+	icon = {
+		light: 'file:../nodes/Zyles/zyles.svg',
+		dark: 'file:../nodes/Zyles/zyles.dark.svg',
+	} as const;
 
 	properties: INodeProperties[] = [
 		{
@@ -30,6 +33,7 @@ export class ZylesApi implements ICredentialType {
 			typeOptions: { password: true },
 			default: '',
 			required: true,
+			description: 'API key from your Zyles project settings',
 		},
 	];
 
