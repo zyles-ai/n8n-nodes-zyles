@@ -93,6 +93,13 @@ describe('Zyles node', () => {
 		expect(call(request)[1]).toMatchObject({ body: { limit: 7 } });
 	});
 
+	it('exposes returnAll for lead/find and hides limit when it is true', () => {
+		const props = new Zyles().description.properties;
+		const ra = props.find((x) => x.name === 'returnAll');
+		expect(ra).toMatchObject({ type: 'boolean', default: false, displayOptions: { show: { resource: ['lead'], operation: ['find'] } } });
+		expect(props.find((x) => x.name === 'limit')?.displayOptions?.show).toMatchObject({ returnAll: [false] });
+	});
+
 	it('adds a note', async () => {
 		const { request, out } = run({ resource: 'note', operation: 'add', leadId: 'L1', content: 'hi', noteFields: { tags: 'AI' } }, { success: true });
 		await out;
