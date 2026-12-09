@@ -4,9 +4,9 @@ import { Zyles } from '../nodes/Zyles/Zyles.node';
 import { ZylesApi } from '../credentials/ZylesApi.credentials';
 
 function run(params: Record<string, unknown>, response: unknown, fail = false) {
-	const request = vi.fn(async () => {
+	const request = vi.fn(async (_c: string, o: { body: unknown }) => {
 		if (fail) throw Object.assign(new Error('HTTP 400'), { cause: { response: { data: { message: 'bad filter' } } } });
-		return response;
+		return typeof response === 'function' ? response(o.body) : response;
 	});
 	const ctx = {
 		getInputData: () => [{ json: {} }],
@@ -20,6 +20,8 @@ function run(params: Record<string, unknown>, response: unknown, fail = false) {
 }
 
 const call = (r: ReturnType<typeof vi.fn>) => r.mock.calls[0] as unknown as [string, Record<string, unknown>];
+
+const page1 = () => [{ id: '1' }];
 
 describe('Zyles node', () => {
 	it('creates one lead as an array with on_duplicate', async () => {
@@ -52,6 +54,43 @@ describe('Zyles node', () => {
 		const b = run({ resource: 'lead', operation: 'find', filters: { archived: 'any' }, limit: 100 }, { leads: [] });
 		await b.out;
 		expect(call(b.request)[1]).toMatchObject({ body: { filters: { archived: 'any' }, limit: 100 } });
+	});
+
+	describe('find with Return All', () => {
+		const page = (from: number, n: number) => Array.from({ length: n }, (_, k) => ({ id: String(from + k) }));
+		const find = (response: (b: { offset: number }) => unknown) =>
+			run({ resource: 'lead', operation: 'find', returnAll: true, filters: {} }, response);
+		const offsets = (r: ReturnType<typeof vi.fn>) => r.mock.calls.map((c) => (c[1] as { body: { offset: number; limit: number } }).body);
+
+		it('collects pages and stops at total', async () => {
+			const { request, out } = find((b) => ({ leads: page(b.offset, b.offset === 2000 ? 500 : 1000), total: 2500 }));
+			expect((await out)[0]).toHaveLength(2500);
+			expect(offsets(request)).toMatchObject([{ offset: 0, limit: 1000 }, { offset: 1000 }, { offset: 2000 }]);
+		});
+
+		it('stops on total without an extra request', async () => {
+			const { request, out } = find((b) => ({ leads: page(b.offset, 1000), total: 2000 }));
+			expect((await out)[0]).toHaveLength(2000);
+			expect(request).toHaveBeenCalledTimes(2);
+		});
+
+		it('stops on a short page even if total is larger', async () => {
+			const { request, out } = find(() => ({ leads: page(0, 3), total: 99 }));
+			expect((await out)[0]).toHaveLength(3);
+			expect(request).toHaveBeenCalledTimes(1);
+		});
+
+		it('drops duplicates across pages', async () => {
+			const { out } = find((b) => ({ leads: b.offset === 0 ? page(0, 1000) : page(999, 2), total: 1001 }));
+			expect((await out)[0]).toHaveLength(1001);
+		});
+	});
+
+	it('limit mode sends exactly one request with the limit', async () => {
+		const { request, out } = run({ resource: 'lead', operation: 'find', returnAll: false, filters: {}, limit: 7 }, { leads: page1(), total: 99 });
+		await out;
+		expect(request).toHaveBeenCalledTimes(1);
+		expect(call(request)[1]).toMatchObject({ body: { limit: 7 } });
 	});
 
 	it('adds a note', async () => {
