@@ -196,6 +196,13 @@ export class Zyles implements INodeType {
 				const set = (o: IDataObject) =>
 					Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== undefined));
 
+				const send = (b?: IDataObject | IDataObject[]) =>
+					this.helpers.httpRequestWithAuthentication.call(this, 'zylesApi', {
+						method,
+						url: base + path,
+						body: b,
+						json: true,
+					});
 				let method: IHttpRequestMethods = 'GET';
 				let path = '';
 				let body: IDataObject | IDataObject[] | undefined;
@@ -229,6 +236,22 @@ export class Zyles implements INodeType {
 					path = '/api/leads';
 					const f = set(param('filters', {}) as IDataObject);
 					if (f.archived !== undefined && f.archived !== 'any') f.archived = f.archived === 'true';
+					if (param('returnAll', false)) {
+						// Ordering is created_at DESC only, so offsets can shift between pages: dedupe by id.
+						const seen = new Set<unknown>();
+						for (let offset = 0, total = Infinity; seen.size < total; offset += 1000) {
+							const r = (await send({ filters: f, limit: 1000, offset })) as IDataObject;
+							const leads = (r.leads ?? []) as IDataObject[];
+							for (const json of leads) {
+								if (seen.has(json.id)) continue;
+								seen.add(json.id);
+								out.push({ json, pairedItem: { item: i } });
+							}
+							total = typeof r.total === 'number' ? r.total : Infinity;
+							if (leads.length < 1000) break;
+						}
+						continue;
+					}
 					body = { filters: f, limit: param('limit') as number };
 					pick = 'leads';
 				}
