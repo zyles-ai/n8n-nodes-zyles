@@ -106,6 +106,26 @@ describe('Zyles node', () => {
 		expect(call(request)[1]).toMatchObject({ method: 'POST', url: 'https://z.test/api/activities/note', body: { lead_id: 'L1', content: 'hi', tags: 'AI' } });
 	});
 
+	it('lists, blocks and unblocks numbers', async () => {
+		const l = run({ resource: 'blockedNumber', operation: 'list' }, [{ id: 'b1' }, { id: 'b2' }]);
+		expect((await l.out)[0]).toHaveLength(2);
+		expect(call(l.request)[1]).toMatchObject({ method: 'GET', url: 'https://z.test/api/blocked-numbers' });
+		const b = run({ resource: 'blockedNumber', operation: 'block', phone: '+49151', reason: '' }, { id: 'b1' });
+		await b.out;
+		expect(call(b.request)[1]).toMatchObject({ method: 'POST', url: 'https://z.test/api/blocked-numbers', body: { phone: '+49151' } });
+		const u = run({ resource: 'blockedNumber', operation: 'unblock', blockedNumberId: 'b 1' }, undefined);
+		expect((await u.out)[0][0].json).toEqual({ success: true });
+		expect(call(u.request)[1]).toMatchObject({ method: 'DELETE', url: 'https://z.test/api/blocked-numbers/b%201' });
+	});
+
+	it('exposes blockedNumber operations and fields in the description', () => {
+		const props = new Zyles().description.properties;
+		const shown = (n: string) => props.find((x) => x.name === n)?.displayOptions?.show;
+		expect(shown('phone')).toMatchObject({ resource: ['blockedNumber'], operation: ['block'] });
+		expect(shown('blockedNumberId')).toMatchObject({ resource: ['blockedNumber'], operation: ['unblock'] });
+		expect(props.some((x) => x.name === 'operation' && x.displayOptions?.show?.resource?.[0] === 'blockedNumber')).toBe(true);
+	});
+
 	it('maps server errors to NodeApiError with the server message', async () => {
 		await expect(run({ resource: 'lead', operation: 'get', leadId: 'x' }, null, true).out).rejects.toMatchObject({ name: 'NodeApiError', message: 'bad filter' });
 	});
