@@ -116,6 +116,8 @@ describe('Zyles node', () => {
 		const u = run({ resource: 'blockedNumber', operation: 'unblock', blockedNumberId: 'b 1' }, undefined);
 		expect((await u.out)[0][0].json).toEqual({ success: true });
 		expect(call(u.request)[1]).toMatchObject({ method: 'DELETE', url: 'https://z.test/api/blocked-numbers/b%201' });
+		const e = run({ resource: 'blockedNumber', operation: 'unblock', blockedNumberId: 'b1' }, '');
+		expect((await e.out)[0][0].json).toEqual({ success: true });
 	});
 
 	it('exposes blockedNumber operations and fields in the description', () => {

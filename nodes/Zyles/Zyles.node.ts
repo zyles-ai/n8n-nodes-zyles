@@ -315,7 +315,7 @@ export class Zyles implements INodeType {
 					json: true,
 				})) as IDataObject;
 
-				const picked = pick ? res[pick] : (res ?? { success: true }); // DELETE may return an empty body
+				const picked = pick ? res[pick] : (res || { success: true }); // DELETE may return an empty body
 				for (const json of (Array.isArray(picked) ? picked : [picked]) as IDataObject[]) {
 					out.push({ json, pairedItem: { item: i } });
 				}
