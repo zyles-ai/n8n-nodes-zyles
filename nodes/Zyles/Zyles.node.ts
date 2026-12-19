@@ -47,7 +47,7 @@ export class Zyles implements INodeType {
 		group: ['transform'],
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
-		description: 'Manage leads and notes in Zyles',
+		description: 'Manage leads, notes and blocked numbers in Zyles',
 		defaults: { name: 'Zyles' },
 		inputs: [NodeConnectionTypes.Main],
 		outputs: [NodeConnectionTypes.Main],
@@ -60,6 +60,7 @@ export class Zyles implements INodeType {
 				type: 'options',
 				noDataExpression: true,
 				options: [
+					{ name: 'Blocked Number', value: 'blockedNumber' },
 					{ name: 'Lead', value: 'lead' },
 					{ name: 'Note', value: 'note' },
 				],
@@ -87,6 +88,40 @@ export class Zyles implements INodeType {
 				displayOptions: { show: { resource: ['note'] } },
 				options: [{ name: 'Add Note to Lead', value: 'add', action: 'Add note to lead' }],
 				default: 'add',
+			},
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { resource: ['blockedNumber'] } },
+				options: [
+					{ name: 'Block', value: 'block', action: 'Block a number' },
+					{ name: 'List', value: 'list', action: 'List blocked numbers' },
+					{ name: 'Unblock', value: 'unblock', action: 'Unblock a number' },
+				],
+				default: 'list',
+			},
+			{
+				displayName: 'Phone Number',
+				name: 'phone',
+				type: 'string',
+				required: true,
+				default: '',
+				placeholder: 'e.g. +4915112345678',
+				displayOptions: { show: { resource: ['blockedNumber'], operation: ['block'] } },
+			},
+			str('Reason', 'reason', {
+				description: 'Why the number is blocked',
+				displayOptions: { show: { resource: ['blockedNumber'], operation: ['block'] } },
+			}),
+			{
+				displayName: 'Blocked Number ID',
+				name: 'blockedNumberId',
+				type: 'string',
+				required: true,
+				default: '',
+				displayOptions: { show: { resource: ['blockedNumber'], operation: ['unblock'] } },
 			},
 			leadId(['get', 'update', 'add']),
 			collection('Fields', 'fields', 'create', [
@@ -216,7 +251,16 @@ export class Zyles implements INodeType {
 				let body: IDataObject | IDataObject[] | undefined;
 				let pick: string | undefined; // response key holding the result(s)
 
-				if (resource === 'note') {
+				if (resource === 'blockedNumber') {
+					path = '/api/blocked-numbers';
+					if (operation === 'block') {
+						method = 'POST';
+						body = set({ phone: param('phone'), reason: param('reason', '') });
+					} else if (operation === 'unblock') {
+						method = 'DELETE';
+						path += `/${encodeURIComponent(param('blockedNumberId') as string)}`;
+					}
+				} else if (resource === 'note') {
 					method = 'POST';
 					path = '/api/activities/note';
 					body = set({
@@ -271,7 +315,7 @@ export class Zyles implements INodeType {
 					json: true,
 				})) as IDataObject;
 
-				const picked = pick ? res[pick] : res;
+				const picked = pick ? res[pick] : (res || { success: true }); // DELETE may return an empty body
 				for (const json of (Array.isArray(picked) ? picked : [picked]) as IDataObject[]) {
 					out.push({ json, pairedItem: { item: i } });
 				}
